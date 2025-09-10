@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Layout, Typography, Card, Input, Button, Alert, Spin, Divider, Space, message } from 'antd';
 import { DownloadOutlined, LinkOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import axios from 'axios';
@@ -10,12 +10,33 @@ const { TextArea } = Input;
 
 const API_BASE_URL = 'http://127.0.0.1:5000';
 
+// 响应式Hook
+const useResponsive = () => {
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  const [isSmallMobile, setIsSmallMobile] = useState(window.innerWidth <= 480);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth <= 768);
+      setIsSmallMobile(window.innerWidth <= 480);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  return { isMobile, isSmallMobile };
+};
+
 function App() {
   const [shareText, setShareText] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [downloading, setDownloading] = useState(false);
+  
+  // 响应式状态
+  const { isMobile, isSmallMobile } = useResponsive();
 
   const handleParse = async () => {
     if (!shareText.trim()) {
@@ -92,9 +113,9 @@ function App() {
     <Layout className="app-layout">
       <Header className="app-header">
         <div className="header-content">
-          <Title level={2} style={{ color: 'white', margin: 0 }}>
+          <Title level={isMobile ? 3 : 2} style={{ color: 'white', margin: 0 }}>
             <PlayCircleOutlined style={{ marginRight: 8 }} />
-            抖音视频下载工具
+            {isSmallMobile ? '抖音下载' : '抖音视频下载工具'}
           </Title>
         </div>
       </Header>
@@ -103,42 +124,46 @@ function App() {
         <div className="content-container">
           <Card className="main-card">
             <Space direction="vertical" size="large" style={{ width: '100%' }}>
-              <div>
-                <Title level={4}>
+              <div className="input-section">
+                <Title level={4} className="section-title">
                   <LinkOutlined style={{ marginRight: 8 }} />
                   粘贴抖音分享内容
                 </Title>
-                <Paragraph type="secondary">
+                <Paragraph type="secondary" style={{ marginBottom: 16 }}>
                   请将抖音分享的完整内容粘贴到下方文本框中，包括链接和描述文字
                 </Paragraph>
                 <TextArea
                   value={shareText}
                   onChange={(e) => setShareText(e.target.value)}
                   placeholder="例如：3.05 HVl:/ W@Z.ZM 02/08 张雪峰老师捐5000万   https://v.douyin.com/vpZ0u92mc0k/ 复制此链接，打开Dou音搜索，直接观看视频！"
-                  rows={4}
+                  rows={isMobile ? 3 : 4}
                   maxLength={1000}
                   showCount
+                  size="large"
+                  style={{ resize: 'none', fontSize: isSmallMobile ? '14px' : '16px' }}
                 />
               </div>
 
-              <div>
-                <Space>
-                  <Button 
-                    type="primary" 
-                    size="large"
-                    onClick={handleParse}
-                    loading={loading}
-                    disabled={!shareText.trim()}
-                  >
-                    解析视频链接
-                  </Button>
-                  <Button 
-                    onClick={handleClear}
-                    disabled={loading}
-                  >
-                    清空内容
-                  </Button>
-                </Space>
+              <div className="button-section">
+                <Button 
+                  type="primary" 
+                  size="large"
+                  onClick={handleParse}
+                  loading={loading}
+                  disabled={!shareText.trim()}
+                  block={isMobile}
+                >
+                  解析视频链接
+                </Button>
+                <Button 
+                  onClick={handleClear}
+                  disabled={loading}
+                  size="large"
+                  block={isMobile}
+                  style={{ minWidth: isMobile ? 'auto' : '100px' }}
+                >
+                  清空内容
+                </Button>
               </div>
 
               {loading && (
@@ -167,42 +192,53 @@ function App() {
                   className="result-card"
                 >
                   <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-                    <div>
+                    <div className="result-info">
                       <Text strong>视频标题：</Text>
-                      <Text>{result.title}</Text>
+                      <Text style={{ display: 'block', marginTop: 4, fontSize: '16px', fontWeight: 500 }}>
+                        {result.title}
+                      </Text>
                     </div>
                     
-                    <div>
+                    <div className="result-info">
                       <Text strong>下载地址：</Text>
                       <Text 
                         code 
-                        copyable={{ text: result.video_url }}
-                        style={{ display: 'block', marginTop: 4, wordBreak: 'break-all' }}
+                        copyable={{ text: result.video_url, tooltips: ['点击复制', '复制成功'] }}
+                        style={{ 
+                          display: 'block', 
+                          marginTop: 8, 
+                          wordBreak: 'break-all',
+                          fontSize: '12px',
+                          lineHeight: '1.4'
+                        }}
                       >
                         {result.video_url}
                       </Text>
                     </div>
 
-                    <Divider />
+                    <Divider style={{ margin: '16px 0' }} />
 
-                    <div>
-                      <Space>
-                        <Button 
-                          type="primary" 
-                          icon={<DownloadOutlined />}
-                          size="large"
-                          onClick={handleDownload}
-                          loading={downloading}
-                        >
-                          下载视频
-                        </Button>
-                        <Button 
-                          icon={<PlayCircleOutlined />}
-                          onClick={handlePreview}
-                        >
-                          在线预览
-                        </Button>
-                      </Space>
+                    <div className="result-actions">
+                      <Button 
+                        type="primary" 
+                        icon={<DownloadOutlined />}
+                        size="large"
+                        onClick={handleDownload}
+                        loading={downloading}
+                        block={isMobile}
+                        style={{ flex: isMobile ? 'none' : 1, minWidth: '140px', marginBottom: isMobile ? '8px' : '0' }}
+                      >
+                        下载视频
+                      </Button>
+                      <Button 
+                        icon={<PlayCircleOutlined />}
+                        onClick={handlePreview}
+                        size="large"
+                        block={isMobile}
+                        style={{ flex: isMobile ? 'none' : 1, minWidth: '120px' }}
+                      >
+                        在线预览
+                      </Button>
                     </div>
 
                     <Alert
@@ -210,6 +246,7 @@ function App() {
                       description="点击「下载视频」将直接下载无水印视频文件到本地。如果下载失败，请尝试「在线预览」然后手动保存。"
                       type="info"
                       showIcon
+                      style={{ fontSize: '14px' }}
                     />
                   </Space>
                 </Card>
