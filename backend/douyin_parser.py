@@ -21,30 +21,83 @@ class DouyinParser:
 
     def extract_url_from_share_text(self, share_text):
         """从分享文本中提取抖音链接"""
-        # 匹配各种抖音链接格式
+        # 匹配各种抖音链接格式，支持更复杂的字符组合
         patterns = [
-            r'https://v\.douyin\.com/[\w\d]+/?',  # v.douyin.com短链接
-            r'https://www\.douyin\.com/[\w\d/]+/?',  # www.douyin.com长链接
-            r'https://vm\.tiktok\.com/[\w\d]+/?',  # TikTok链接
+            # v.douyin.com短链接，支持连字符和下划线
+            r'https://v\.douyin\.com/[A-Za-z0-9\-_]+/?',
+            r'https://www\.douyin\.com/[\w\d/\-_]+/?',  # www.douyin.com长链接
+            r'https://vm\.tiktok\.com/[\w\d\-_]+/?',  # TikTok链接
+            r'https://www\.iesdouyin\.com/[\w\d/\-_?=&]+/?',  # iesdouyin.com链接
         ]
 
         for pattern in patterns:
             match = re.search(pattern, share_text)
             if match:
-                return match.group(0)
+                url = match.group(0)
+                # 确保URL以/结尾，有助于重定向解析
+                if not url.endswith('/'):
+                    url += '/'
+                print(f"提取到URL: {url}")
+                return url
 
         return None
 
     def resolve_redirect_url(self, short_url):
         """解析短链接重定向获取真实URL"""
         try:
-            response = self.session.head(
-                short_url,
-                headers=self.mobile_headers,
-                allow_redirects=True,
-                timeout=10
-            )
-            return response.url
+            # 尝试多种方式解析重定向
+            print(f"尝试解析重定向: {short_url}")
+
+            # 方法1: 使用HEAD请求
+            try:
+                response = self.session.head(
+                    short_url,
+                    headers=self.mobile_headers,
+                    allow_redirects=True,
+                    timeout=10
+                )
+                if response.url and 'douyin.com' in response.url and '/home' not in response.url:
+                    print(f"HEAD请求成功: {response.url}")
+                    return response.url
+            except Exception as e:
+                print(f"HEAD请求失败: {e}")
+
+            # 方法2: 使用GET请求
+            try:
+                response = self.session.get(
+                    short_url,
+                    headers=self.mobile_headers,
+                    allow_redirects=True,
+                    timeout=15
+                )
+                if response.url and 'douyin.com' in response.url and '/home' not in response.url:
+                    print(f"GET请求成功: {response.url}")
+                    return response.url
+                else:
+                    print(f"GET请求重定向到了首页: {response.url}")
+            except Exception as e:
+                print(f"GET请求失败: {e}")
+
+            # 方法3: 尝试修改User-Agent
+            try:
+                desktop_headers = self.mobile_headers.copy()
+                desktop_headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+
+                response = self.session.get(
+                    short_url,
+                    headers=desktop_headers,
+                    allow_redirects=True,
+                    timeout=15
+                )
+                if response.url and 'douyin.com' in response.url and '/home' not in response.url:
+                    print(f"桥面User-Agent成功: {response.url}")
+                    return response.url
+            except Exception as e:
+                print(f"桥面User-Agent失败: {e}")
+
+            print(f"所有重定向方法都失败，返回原始URL")
+            return short_url
+
         except Exception as e:
             print(f"解析重定向失败: {e}")
             return short_url
