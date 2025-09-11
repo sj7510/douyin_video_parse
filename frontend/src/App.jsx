@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Layout, Typography, Card, Input, Button, Alert, Spin, Divider, Space, message } from 'antd';
-import { DownloadOutlined, LinkOutlined, PlayCircleOutlined } from '@ant-design/icons';
+import { DownloadOutlined, LinkOutlined, PlayCircleOutlined, CopyOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import './App.css';
 
@@ -113,9 +113,22 @@ function App() {
     }
   };
 
-  const handlePreview = () => {
+  // 复制视频链接到剪贴板
+  const handleCopyVideoUrl = async () => {
     if (result?.video_url) {
-      window.open(result.video_url, '_blank');
+      try {
+        await navigator.clipboard.writeText(result.video_url);
+        message.success('视频链接已复制到剪贴板，可在浏览器中打开预览');
+      } catch (err) {
+        // 兼容较老的浏览器
+        const textArea = document.createElement('textarea');
+        textArea.value = result.video_url;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        message.success('视频链接已复制到剪贴板，可在浏览器中打开预览');
+      }
     }
   };
 
@@ -242,24 +255,24 @@ function App() {
                         onClick={handleDownload}
                         loading={downloading}
                         block={isMobile}
-                        style={{ flex: isMobile ? 'none' : 1, minWidth: '140px', marginBottom: isMobile ? '8px' : '0' }}
+                        style={{ flex: isMobile ? 'none' : 1, minWidth: '140px', marginBottom: isMobile ? '8px' : '0', marginRight: isMobile ? '0' : '8px' }}
                       >
                         下载视频
                       </Button>
                       <Button 
-                        icon={<PlayCircleOutlined />}
-                        onClick={handlePreview}
+                        icon={<CopyOutlined />}
+                        onClick={handleCopyVideoUrl}
                         size="large"
                         block={isMobile}
-                        style={{ flex: isMobile ? 'none' : 1, minWidth: '120px' }}
+                        style={{ flex: isMobile ? 'none' : 1, minWidth: '140px' }}
                       >
-                        在线预览
+                        复制链接预览
                       </Button>
                     </div>
 
                     <Alert
-                      message="下载说明"
-                      description="点击「下载视频」将直接下载无水印视频文件到本地。如果下载失败，请尝试「在线预览」然后手动保存。"
+                      message="使用说明"
+                      description="点击「下载视频」直接下载无水印视频到本地。点击「复制链接预览」可复制视频链接，然后在浏览器中打开进行预览。若下载失败，请尝试在浏览器中打开视频链接手动保存。"
                       type="info"
                       showIcon
                       style={{ fontSize: '14px' }}
