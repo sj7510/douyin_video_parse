@@ -8,7 +8,23 @@ const { Header, Content, Footer } = Layout;
 const { Title, Paragraph, Text } = Typography;
 const { TextArea } = Input;
 
-const API_BASE_URL = 'http://127.0.0.1:5000';
+// API基础URL配置 - 智能检测环境
+const getApiBaseUrl = () => {
+  // 如果环境变量中指定了API地址，优先使用
+  if (import.meta.env.VITE_API_BASE_URL) {
+    return import.meta.env.VITE_API_BASE_URL;
+  }
+  
+  // 检测当前端口，如果是3000说明Docker环境，使用主机的5001端口
+  if (window.location.port === '3000') {
+    return 'http://localhost:5001/api';
+  }
+  
+  // 本地开发环境（通常是5173或其他Vite端口）
+  return 'http://127.0.0.1:5000/api';
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 // 响应式Hook
 const useResponsive = () => {
@@ -49,7 +65,7 @@ function App() {
     setResult(null);
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/api/parse`, {
+      const response = await axios.post(`${API_BASE_URL}/parse`, {
         share_text: shareText
       });
 
@@ -79,7 +95,7 @@ function App() {
 
     try {
       const filename = `${result.title}.mp4`;
-      const downloadUrl = `${API_BASE_URL}/api/download?url=${encodeURIComponent(result.video_url)}&filename=${encodeURIComponent(filename)}`;
+      const downloadUrl = `${API_BASE_URL}/download?url=${encodeURIComponent(result.video_url)}&filename=${encodeURIComponent(filename)}`;
       
       // 创建下载链接
       const link = document.createElement('a');

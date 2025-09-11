@@ -353,4 +353,16 @@ if __name__ == '__main__':
     print("  GET  /api/download - 下载视频文件")
     print("  GET  /api/video-info - 获取视频信息")
 
-    app.run(host='127.0.0.1', port=5000, debug=True)
+    # 根据环境变量决定运行模式
+    import os
+    env = os.getenv('FLASK_ENV', 'development')
+
+    if env == 'production':
+        # 生产环境配置
+        port = int(os.getenv('PORT', 5000))  # 优先使用环境变量，默认5000
+        print(f"生产模式启动，监听 0.0.0.0:{port}")
+        app.run(host='0.0.0.0', port=port, debug=False)
+    else:
+        # 开发环境配置
+        print(f"开发模式启动，监听 127.0.0.1:5000")
+        app.run(host='127.0.0.1', port=5000, debug=True)
